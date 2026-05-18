@@ -1,0 +1,7 @@
+# Test Agent Notes
+
+- This folder owns pytest coverage for the template.
+- Keep tests direct and readable.
+- Prefer direct handler tests with simple fake objects over live Telegram calls.
+- Do not contact Telegram in tests.
+- Add tests before or with behavior changes.

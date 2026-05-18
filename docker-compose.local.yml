@@ -1,0 +1,7 @@
+# This file adds local-only port publishing for Docker checks.
+# Edit this file when the local Docker browser/API flow changes.
+# Do not use this file as the base tlfpaas compose file.
+services:
+  web:
+    ports:
+      - "${LOCAL_WEB_PORT}:8080"

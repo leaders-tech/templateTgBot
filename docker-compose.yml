@@ -1,0 +1,27 @@
+# This file is the platform-safe Docker shape for tlfpaas webhook deployment.
+# Edit this file only when the deployment service list or runtime contract changes.
+# Copy a service block here only when adding another deployable service.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_MODE: ${APP_MODE}
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8080
+      DB_PATH: ${DB_PATH}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      SKIP_TELEGRAM_WEBHOOK_SETUP: ${SKIP_TELEGRAM_WEBHOOK_SETUP}
+      BOT_TOKEN: ${BOT_TOKEN}
+    expose:
+      - "8080"
+    labels:
+      tlfpaas.route: "web"
+    restart: unless-stopped
+    volumes:
+      - sqlite_data:/data
+
+volumes:
+  sqlite_data:

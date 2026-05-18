@@ -1,0 +1,14 @@
+# This file keeps local and generated files out of Docker build context.
+# Edit this file when a new generated directory should not enter images.
+# Copy one pattern here when adding another local-only output directory.
+.agent
+.venv
+.env
+.agent.env
+.docker.env
+.pytest_cache
+.ruff_cache
+__pycache__
+*.sqlite3
+*.db
+__templatePWA

@@ -1,0 +1,16 @@
+# This file keeps generated local files out of the template.
+# Edit this file when a new tool creates local-only output.
+# Copy one ignore pattern here when adding another generated file family.
+.env
+.agent.env
+.docker.env
+.agent/
+.venv/
+.idea/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.sqlite3
+*.db
+test-results/
