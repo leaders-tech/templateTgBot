@@ -92,6 +92,34 @@ async def test_health_returns_ok(tmp_path):
     assert json.loads(response.text) == {"status": "ok"}
 
 
+def test_webhook_request_handler_receives_db_dependency(tmp_path, monkeypatch, db):
+    settings = Settings(
+        mode="prod",
+        bot_token="123456:test-token",
+        db_path=tmp_path / "bot.sqlite3",
+        app_host="127.0.0.1",
+        app_port=8080,
+        public_base_url="https://example.com",
+        webhook_secret="secret",
+        skip_telegram_webhook_setup=True,
+    )
+    captured_kwargs: dict[str, object] = {}
+
+    class FakeRequestHandler:
+        def __init__(self, **kwargs: object) -> None:
+            captured_kwargs.update(kwargs)
+
+        def register(self, _app: object, path: str) -> None:
+            captured_kwargs["path"] = path
+
+    monkeypatch.setattr("tgbot.web.SimpleRequestHandler", FakeRequestHandler)
+
+    create_web_app(settings, db=db, bot=FakeBot())
+
+    assert captured_kwargs["db"] is db
+    assert captured_kwargs["path"] == "/telegram/secret"
+
+
 async def test_webhook_setup_can_be_skipped(tmp_path):
     settings = Settings(
         mode="prod",

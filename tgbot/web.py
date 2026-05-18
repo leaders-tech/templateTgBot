@@ -76,6 +76,7 @@ def create_web_app(
         SimpleRequestHandler(
             dispatcher=resolved_dispatcher,
             bot=resolved_bot,
+            db=resolved_db,
             # Telegram gets a fast 200 OK while handlers continue in the background.
             handle_in_background=True,
         ).register(app, path=resolved_settings.webhook_path)

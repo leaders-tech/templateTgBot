@@ -1,7 +1,7 @@
 """Handle common public commands such as /start and /help.
 
 Edit this file when starter command text changes.
-Copy this router pattern when adding another simple command group.
+Copy this create_router pattern when adding another simple command group.
 """
 
 from __future__ import annotations
@@ -10,8 +10,6 @@ from aiogram import Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
-
-router = Router(name="common")
 
 HELP_TEXT = (
     "Hi! This is a small aiogram + SQLite template bot.\n\n"
@@ -23,11 +21,16 @@ HELP_TEXT = (
 )
 
 
-@router.message(CommandStart())
 async def start_command(message: Message) -> None:
     await message.answer(HELP_TEXT)
 
 
-@router.message(Command("help"))
 async def help_command(message: Message) -> None:
     await message.answer(HELP_TEXT)
+
+
+def create_router() -> Router:
+    router = Router(name="common")
+    router.message.register(start_command, CommandStart())
+    router.message.register(help_command, Command("help"))
+    return router

@@ -67,9 +67,9 @@ curl http://localhost:8080/health
 ## Add A New Handler
 
 1. Create a new file in `tgbot/handlers/`.
-2. Create an aiogram `Router`.
-3. Add command or message functions in that file.
-4. Include the router in `tgbot/handlers/__init__.py`.
+2. Add command or message functions in that file.
+3. Add a `create_router()` function that creates a fresh aiogram `Router` and registers those handlers.
+4. Include `create_router()` in `tgbot/handlers/__init__.py`.
 5. Add tests in `tests/test_handlers.py` or a new focused test file.
 
 Keep handlers small. Put SQL only in `tgbot/db/`.

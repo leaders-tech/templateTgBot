@@ -1,7 +1,7 @@
 """Handle the demo private notes commands.
 
 Edit this file when note command behavior changes.
-Copy this file as a starting point for another small handler feature.
+Copy this create_router pattern as a starting point for another small handler feature.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from tgbot.db.connection import SQLiteDatabase
 from tgbot.db.notes import create_note, delete_note, list_notes
 
 
-router = Router(name="notes")
 USER_REQUIRED_TEXT = "This command works only for Telegram users."
 
 
@@ -25,7 +24,6 @@ class NoteStates(StatesGroup):
     waiting_for_text = State()
 
 
-@router.message(Command("note"))
 async def note_command(message: Message, state: FSMContext) -> None:
     if await _get_user_id_or_answer(message) is None:
         return
@@ -33,13 +31,11 @@ async def note_command(message: Message, state: FSMContext) -> None:
     await message.answer("Send the note text. Use /cancel to stop.")
 
 
-@router.message(Command("cancel"))
 async def cancel_command(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer("Cancelled.")
 
 
-@router.message(NoteStates.waiting_for_text)
 async def save_note_text(message: Message, state: FSMContext, db: SQLiteDatabase) -> None:
     user_id = await _get_user_id_or_answer(message)
     if user_id is None:
@@ -54,7 +50,6 @@ async def save_note_text(message: Message, state: FSMContext, db: SQLiteDatabase
     await message.answer(f"Saved note #{note['id']}.")
 
 
-@router.message(Command("notes"))
 async def list_notes_command(message: Message, db: SQLiteDatabase) -> None:
     user_id = await _get_user_id_or_answer(message)
     if user_id is None:
@@ -70,7 +65,6 @@ async def list_notes_command(message: Message, db: SQLiteDatabase) -> None:
     await message.answer("\n".join(lines))
 
 
-@router.message(Command("delete"))
 async def delete_note_command(message: Message, command: CommandObject, db: SQLiteDatabase) -> None:
     user_id = await _get_user_id_or_answer(message)
     if user_id is None:
@@ -84,6 +78,16 @@ async def delete_note_command(message: Message, command: CommandObject, db: SQLi
         await message.answer(f"Deleted note #{note_id}.")
         return
     await message.answer(f"Note #{note_id} was not found.")
+
+
+def create_router() -> Router:
+    router = Router(name="notes")
+    router.message.register(note_command, Command("note"))
+    router.message.register(cancel_command, Command("cancel"))
+    router.message.register(save_note_text, NoteStates.waiting_for_text)
+    router.message.register(list_notes_command, Command("notes"))
+    router.message.register(delete_note_command, Command("delete"))
+    return router
 
 
 def _parse_note_id(raw_args: str | None) -> int | None:

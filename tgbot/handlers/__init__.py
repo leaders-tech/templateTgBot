@@ -12,5 +12,5 @@ from tgbot.handlers import common, notes
 
 
 def include_routers(dispatcher: Dispatcher) -> None:
-    dispatcher.include_router(common.router)
-    dispatcher.include_router(notes.router)
+    dispatcher.include_router(common.create_router())
+    dispatcher.include_router(notes.create_router())
