@@ -84,6 +84,8 @@ make format
 
 `make test` runs pytest. `make lint` runs Ruff checks. `make format` formats Python files with Ruff.
 
+Runtime tests use a small local fake Telegram Bot API, so they do not need a real token or internet access.
+
 ## Docker And tlfpaas
 
 Production uses webhooks, so this bot is deployed as a single public web service. The public route is required because Telegram must reach the webhook URL.
