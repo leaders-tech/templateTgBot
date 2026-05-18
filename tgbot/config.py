@@ -31,7 +31,7 @@ class Settings:
     db_path: Path
     app_host: str
     app_port: int
-    public_base_url: str
+    public_base_url: str | None
     webhook_secret: str
     skip_telegram_webhook_setup: bool = False
 
@@ -46,6 +46,8 @@ class Settings:
 
     @property
     def webhook_url(self) -> str:
+        if self.public_base_url is None:
+            raise ValueError("PUBLIC_BASE_URL is required to build the Telegram webhook URL.")
         return f"{self.public_base_url.rstrip('/')}{self.webhook_path}"
 
 
@@ -61,7 +63,8 @@ def load_settings(env_file: Path | None = ROOT_DIR / ".env") -> Settings:
 
     app_host = os.environ.get("APP_HOST", "localhost").strip()
     app_port = int(os.environ.get("APP_PORT", "8080"))
-    public_base_url = os.environ.get("PUBLIC_BASE_URL", f"http://{app_host}:{app_port}").strip().rstrip("/")
+    public_base_url = os.environ.get("PUBLIC_BASE_URL")
+    public_base_url = public_base_url.strip().rstrip("/") if public_base_url else None
     webhook_secret = os.environ.get("WEBHOOK_SECRET", "dev-webhook-secret").strip()
     skip_webhook_setup = _read_bool(os.environ.get("SKIP_TELEGRAM_WEBHOOK_SETUP"), default=False)
 
@@ -87,7 +90,5 @@ def validate_settings(settings: Settings) -> None:
     if settings.is_prod:
         if settings.bot_token == DEFAULT_BOT_TOKEN:
             raise ValueError("BOT_TOKEN must be changed in prod mode.")
-        if not settings.public_base_url:
-            raise ValueError("PUBLIC_BASE_URL is required in prod mode.")
         if not settings.webhook_secret or settings.webhook_secret == DEFAULT_WEBHOOK_SECRET:
             raise ValueError("WEBHOOK_SECRET must be changed in prod mode.")

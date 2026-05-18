@@ -11,6 +11,8 @@ This is a small teaching template for Telegram bots. It uses aiogram, SQLite, an
 - **Tests** for storage, database helpers, handlers, and runtime setup.
 - **Make commands** for students and agents.
 
+Messages are sent as plain text by default. If you later enable HTML or Markdown formatting, escape user text and command examples like `<id>`.
+
 ## Before You Start
 
 Install `uv` if it is not available:
@@ -118,6 +120,8 @@ WEBHOOK_SECRET=use-a-long-random-secret
 SKIP_TELEGRAM_WEBHOOK_SETUP=0
 BOT_TOKEN=123456789:your-real-token-from-botfather
 ```
+
+If `PUBLIC_BASE_URL` is missing in production, the container still starts and `/health` works, but Telegram webhook registration is skipped. Set `PUBLIC_BASE_URL` to the exact public URL shown by tlfpaas, then redeploy.
 
 The webhook path is:
 

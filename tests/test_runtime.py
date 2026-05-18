@@ -48,6 +48,19 @@ def test_prod_mode_builds_webhook_url(tmp_path, monkeypatch):
     assert settings.webhook_url == "https://example.com/telegram/secret-path"
 
 
+def test_prod_mode_allows_missing_public_base_url(tmp_path, monkeypatch):
+    monkeypatch.setenv("APP_MODE", "prod")
+    monkeypatch.setenv("BOT_TOKEN", "123456:test-token")
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "bot.sqlite3"))
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    monkeypatch.setenv("WEBHOOK_SECRET", "secret-path")
+
+    settings = load_settings(env_file=None)
+
+    assert choose_runtime(settings) == "webhook"
+    assert settings.public_base_url is None
+
+
 def test_prod_mode_rejects_placeholder_token(tmp_path, monkeypatch):
     monkeypatch.setenv("APP_MODE", "prod")
     monkeypatch.setenv("BOT_TOKEN", "123456:replace-this-token")
@@ -96,6 +109,25 @@ async def test_webhook_setup_can_be_skipped(tmp_path):
 
     assert did_set is False
     assert bot.webhook_url is None
+
+
+async def test_webhook_setup_is_skipped_without_public_base_url(tmp_path, caplog):
+    settings = Settings(
+        mode="prod",
+        bot_token="123456:test-token",
+        db_path=tmp_path / "bot.sqlite3",
+        app_host="127.0.0.1",
+        app_port=8080,
+        public_base_url=None,
+        webhook_secret="secret",
+    )
+    bot = FakeBot()
+
+    did_set = await set_webhook_if_needed(bot, settings)
+
+    assert did_set is False
+    assert bot.webhook_url is None
+    assert "PUBLIC_BASE_URL is not set" in caplog.text
 
 
 async def test_webhook_setup_sets_expected_url(tmp_path):

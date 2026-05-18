@@ -28,9 +28,11 @@ class FakeMessage:
         self.text = text
         self.from_user = None if user_id is None else SimpleNamespace(id=user_id)
         self.answers: list[str] = []
+        self.answer_kwargs: list[dict] = []
 
     async def answer(self, text: str, **_kwargs) -> None:
         self.answers.append(text)
+        self.answer_kwargs.append(_kwargs)
 
 
 class FakeState:
@@ -54,6 +56,8 @@ async def test_common_commands_show_help(handler):
 
     assert "Commands:" in message.answers[-1]
     assert "/note" in message.answers[-1]
+    assert "/delete <id>" in message.answers[-1]
+    assert "parse_mode" not in message.answer_kwargs[-1]
 
 
 async def test_note_command_starts_fsm_state():

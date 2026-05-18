@@ -12,6 +12,9 @@ This bot uses Telegram webhooks in production, so it is a single public web serv
 - SQLite data lives under `/data`;
 - `/data` is backed by the `sqlite_data` named volume.
 
+If `PUBLIC_BASE_URL` is missing, the container must still start and serve `/health`.
+Webhook registration is skipped until `PUBLIC_BASE_URL` is set to the public project URL.
+
 ## Base Compose Rules
 
 Keep `docker-compose.yml` deploy-safe:

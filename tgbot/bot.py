@@ -7,8 +7,6 @@ Copy the dispatcher pattern only when adding another entrypoint.
 from __future__ import annotations
 
 from aiogram import Bot, Dispatcher
-from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ParseMode
 
 from tgbot.config import Settings
 from tgbot.db.connection import SQLiteDatabase
@@ -17,10 +15,7 @@ from tgbot.storage import SQLiteStorage
 
 
 def create_bot(settings: Settings) -> Bot:
-    return Bot(
-        token=settings.bot_token,
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
-    )
+    return Bot(token=settings.bot_token)
 
 
 def create_dispatcher(db: SQLiteDatabase) -> Dispatcher:

@@ -6,6 +6,8 @@ Copy the app factory pattern only when adding another small HTTP entrypoint.
 
 from __future__ import annotations
 
+import logging
+
 from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
@@ -15,6 +17,7 @@ from tgbot.config import Settings, load_settings
 from tgbot.db.connection import SQLiteDatabase
 
 
+logger = logging.getLogger(__name__)
 SETTINGS_KEY = web.AppKey("settings", Settings)
 DB_KEY = web.AppKey("db", SQLiteDatabase)
 BOT_KEY = web.AppKey("bot", Bot)
@@ -27,6 +30,12 @@ async def health(request: web.Request) -> web.Response:
 
 async def set_webhook_if_needed(bot: Bot, settings: Settings) -> bool:
     if not settings.is_prod or settings.skip_telegram_webhook_setup:
+        return False
+    if settings.public_base_url is None:
+        logger.warning(
+            "PUBLIC_BASE_URL is not set. The web server is running, but Telegram webhook registration was skipped. "
+            "Set PUBLIC_BASE_URL to the public tlfpaas project URL and redeploy."
+        )
         return False
     await bot.set_webhook(settings.webhook_url)
     return True
