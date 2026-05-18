@@ -90,12 +90,13 @@ Local Docker check:
 
 ```bash
 cp .docker.env.example .docker.env
+# Edit .docker.env and replace BOT_TOKEN and WEBHOOK_SECRET first.
 make docker
 curl http://localhost:8088/health
 make stop-docker
 ```
 
-The example Docker env skips Telegram webhook registration so the health check can run with a placeholder token. For real production, set `SKIP_TELEGRAM_WEBHOOK_SETUP=0` and use a real token.
+The example Docker env skips Telegram webhook registration, but production mode still rejects placeholder secrets. Use a real `BOT_TOKEN` and a real `WEBHOOK_SECRET` before starting the container. For real Telegram webhook registration, set `SKIP_TELEGRAM_WEBHOOK_SETUP=0`.
 
 For tlfpaas:
 

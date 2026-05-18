@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from aiohttp.test_utils import make_mocked_request
 
 from tgbot.config import Settings, load_settings
@@ -53,14 +54,10 @@ def test_prod_mode_rejects_placeholder_token(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "bot.sqlite3"))
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.com")
     monkeypatch.setenv("WEBHOOK_SECRET", "secret-path")
-    monkeypatch.setenv("SKIP_TELEGRAM_WEBHOOK_SETUP", "0")
+    monkeypatch.setenv("SKIP_TELEGRAM_WEBHOOK_SETUP", "1")
 
-    try:
+    with pytest.raises(ValueError, match="BOT_TOKEN"):
         load_settings(env_file=None)
-    except ValueError as error:
-        assert "BOT_TOKEN" in str(error)
-    else:
-        raise AssertionError("Expected placeholder token to be rejected in prod mode.")
 
 
 async def test_health_returns_ok(tmp_path):

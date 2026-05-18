@@ -12,4 +12,5 @@
 - When adding a feature, prefer: handler -> db helper -> tests.
 - Every source/config file should start with a short English header comment or docstring when the format allows it.
 - Use `.env` for student-facing local config, `.docker.env` for local Docker config, and `.agent.env` for hidden agent runtime config.
+- `make aweb` starts the web server in the foreground. Run it as a background process and stop it with `make astop`.
 - Before calling work done, run `make test` and `make lint`.

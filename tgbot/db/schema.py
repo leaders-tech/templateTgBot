@@ -6,12 +6,13 @@ Copy an existing table block here when adding another small persisted feature.
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Protocol
 
 
 class HasConnection(Protocol):
     @property
-    def conn(self): ...
+    def conn(self) -> sqlite3.Connection: ...
 
 
 def ensure_fsm_table(db: HasConnection) -> None:

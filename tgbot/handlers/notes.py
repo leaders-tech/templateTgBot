@@ -18,6 +18,7 @@ from tgbot.db.notes import create_note, delete_note, list_notes
 
 
 router = Router(name="notes")
+USER_REQUIRED_TEXT = "This command works only for Telegram users."
 
 
 class NoteStates(StatesGroup):
@@ -26,6 +27,8 @@ class NoteStates(StatesGroup):
 
 @router.message(Command("note"))
 async def note_command(message: Message, state: FSMContext) -> None:
+    if await _get_user_id_or_answer(message) is None:
+        return
     await state.set_state(NoteStates.waiting_for_text)
     await message.answer("Send the note text. Use /cancel to stop.")
 
@@ -38,7 +41,9 @@ async def cancel_command(message: Message, state: FSMContext) -> None:
 
 @router.message(NoteStates.waiting_for_text)
 async def save_note_text(message: Message, state: FSMContext, db: SQLiteDatabase) -> None:
-    user_id = _require_user_id(message)
+    user_id = await _get_user_id_or_answer(message)
+    if user_id is None:
+        return
     text = (message.text or "").strip()
     if not text or text.startswith("/"):
         await message.answer("Please send plain text for the note, or use /cancel.")
@@ -51,13 +56,15 @@ async def save_note_text(message: Message, state: FSMContext, db: SQLiteDatabase
 
 @router.message(Command("notes"))
 async def list_notes_command(message: Message, db: SQLiteDatabase) -> None:
-    user_id = _require_user_id(message)
+    user_id = await _get_user_id_or_answer(message)
+    if user_id is None:
+        return
     notes = list_notes(db, user_id)
     if not notes:
         await message.answer("You do not have notes yet. Use /note to add one.")
         return
 
-    lines = ["Your notes:"]
+    lines = ["Your last 10 notes:" if len(notes) == 10 else "Your notes:"]
     for note in notes:
         lines.append(f"#{note['id']}: {note['text']}")
     await message.answer("\n".join(lines))
@@ -65,7 +72,9 @@ async def list_notes_command(message: Message, db: SQLiteDatabase) -> None:
 
 @router.message(Command("delete"))
 async def delete_note_command(message: Message, command: CommandObject, db: SQLiteDatabase) -> None:
-    user_id = _require_user_id(message)
+    user_id = await _get_user_id_or_answer(message)
+    if user_id is None:
+        return
     note_id = _parse_note_id(command.args)
     if note_id is None:
         await message.answer("Use /delete <id>, for example /delete 3.")
@@ -80,14 +89,15 @@ async def delete_note_command(message: Message, command: CommandObject, db: SQLi
 def _parse_note_id(raw_args: str | None) -> int | None:
     if raw_args is None:
         return None
-    raw_value = raw_args.strip()
-    if not raw_value.isdigit():
+    try:
+        note_id = int(raw_args.strip())
+    except ValueError:
         return None
-    note_id = int(raw_value)
     return note_id if note_id > 0 else None
 
 
-def _require_user_id(message: Message) -> int:
+async def _get_user_id_or_answer(message: Message) -> int | None:
     if message.from_user is None:
-        raise ValueError("This command requires a Telegram user.")
+        await message.answer(USER_REQUIRED_TEXT)
+        return None
     return int(message.from_user.id)

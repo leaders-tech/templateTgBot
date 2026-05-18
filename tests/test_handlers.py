@@ -14,6 +14,7 @@ from tgbot.db.notes import create_note, list_notes
 from tgbot.handlers.common import help_command, start_command
 from tgbot.handlers.notes import (
     NoteStates,
+    USER_REQUIRED_TEXT,
     cancel_command,
     delete_note_command,
     list_notes_command,
@@ -23,9 +24,9 @@ from tgbot.handlers.notes import (
 
 
 class FakeMessage:
-    def __init__(self, text: str = "", *, user_id: int = 100) -> None:
+    def __init__(self, text: str = "", *, user_id: int | None = 100) -> None:
         self.text = text
-        self.from_user = SimpleNamespace(id=user_id)
+        self.from_user = None if user_id is None else SimpleNamespace(id=user_id)
         self.answers: list[str] = []
 
     async def answer(self, text: str, **_kwargs) -> None:
@@ -65,6 +66,16 @@ async def test_note_command_starts_fsm_state():
     assert "Send the note text" in message.answers[-1]
 
 
+async def test_note_command_requires_telegram_user():
+    message = FakeMessage("/note", user_id=None)
+    state = FakeState()
+
+    await note_command(message, state)
+
+    assert state.state is None
+    assert message.answers[-1] == USER_REQUIRED_TEXT
+
+
 async def test_save_note_text_creates_note_and_clears_state(db):
     message = FakeMessage("Remember this")
     state = FakeState()
@@ -76,6 +87,17 @@ async def test_save_note_text_creates_note_and_clears_state(db):
     assert notes[0]["text"] == "Remember this"
     assert state.cleared is True
     assert "Saved note" in message.answers[-1]
+
+
+async def test_save_note_text_requires_telegram_user(db):
+    message = FakeMessage("Remember this", user_id=None)
+    state = FakeState()
+
+    await save_note_text(message, state, db)
+
+    assert list_notes(db, 100) == []
+    assert state.cleared is False
+    assert message.answers[-1] == USER_REQUIRED_TEXT
 
 
 async def test_save_note_text_rejects_commands(db):
@@ -97,6 +119,14 @@ async def test_list_notes_command_handles_empty_list(db):
     assert "do not have notes" in message.answers[-1]
 
 
+async def test_list_notes_command_requires_telegram_user(db):
+    message = FakeMessage("/notes", user_id=None)
+
+    await list_notes_command(message, db)
+
+    assert message.answers[-1] == USER_REQUIRED_TEXT
+
+
 async def test_list_notes_command_shows_saved_notes(db):
     create_note(db, 100, "Alpha")
     create_note(db, 100, "Beta")
@@ -109,12 +139,39 @@ async def test_list_notes_command_shows_saved_notes(db):
     assert "Beta" in message.answers[-1]
 
 
+async def test_list_notes_command_shows_limit_header(db):
+    for index in range(10):
+        create_note(db, 100, f"Note {index}")
+    message = FakeMessage("/notes")
+
+    await list_notes_command(message, db)
+
+    assert message.answers[-1].startswith("Your last 10 notes:")
+
+
 async def test_delete_note_command_validates_id(db):
     message = FakeMessage("/delete")
 
     await delete_note_command(message, SimpleNamespace(args=None), db)
 
     assert "Use /delete <id>" in message.answers[-1]
+
+
+@pytest.mark.parametrize("raw_args", ["²", "abc", "0"])
+async def test_delete_note_command_rejects_bad_ids(raw_args, db):
+    message = FakeMessage(f"/delete {raw_args}")
+
+    await delete_note_command(message, SimpleNamespace(args=raw_args), db)
+
+    assert "Use /delete <id>" in message.answers[-1]
+
+
+async def test_delete_note_command_requires_telegram_user(db):
+    message = FakeMessage("/delete 1", user_id=None)
+
+    await delete_note_command(message, SimpleNamespace(args="1"), db)
+
+    assert message.answers[-1] == USER_REQUIRED_TEXT
 
 
 async def test_delete_note_command_deletes_owned_note(db):

@@ -66,6 +66,30 @@ async def test_set_get_data(db):
     assert await storage.get_data(key) == {}
 
 
+async def test_clear_sequence_removes_empty_fsm_row(db):
+    storage = SQLiteStorage(db)
+    key = make_storage_key()
+
+    await storage.set_state(key, "test_state")
+    await storage.set_data(key, {"draft": "hello"})
+    await storage.set_state(key, None)
+    await storage.set_data(key, {})
+
+    row = db.conn.execute("SELECT key FROM bot_fsm").fetchone()
+    assert row is None
+
+
+async def test_empty_data_keeps_active_state_row(db):
+    storage = SQLiteStorage(db)
+    key = make_storage_key()
+
+    await storage.set_state(key, "test_state")
+    await storage.set_data(key, {})
+
+    assert await storage.get_state(key) == "test_state"
+    assert await storage.get_data(key) == {}
+
+
 async def test_data_is_stored_as_binary_json(db):
     storage = SQLiteStorage(db)
     key = make_storage_key()

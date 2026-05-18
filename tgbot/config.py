@@ -85,7 +85,7 @@ def validate_settings(settings: Settings) -> None:
     if not settings.bot_token:
         raise ValueError("BOT_TOKEN is missing. Set it in .env or deployment settings.")
     if settings.is_prod:
-        if not settings.skip_telegram_webhook_setup and settings.bot_token == DEFAULT_BOT_TOKEN:
+        if settings.bot_token == DEFAULT_BOT_TOKEN:
             raise ValueError("BOT_TOKEN must be changed in prod mode.")
         if not settings.public_base_url:
             raise ValueError("PUBLIC_BASE_URL is required in prod mode.")

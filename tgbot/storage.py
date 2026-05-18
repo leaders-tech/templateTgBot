@@ -56,6 +56,21 @@ class SQLiteStorage(BaseStorage):
 
     async def set_data(self, key: StorageKey, data: dict[str, Any]) -> None:
         record_key = self._key_builder.build(key)
+        if not data:
+            # FSMContext.clear() calls set_state(None) and then set_data({}); remove fully cleared rows.
+            cursor = self._db.conn.execute(
+                "DELETE FROM bot_fsm WHERE key = ? AND state IS NULL",
+                (record_key,),
+            )
+            if cursor.rowcount > 0:
+                self._db.conn.commit()
+                return
+            row = self._db.conn.execute(
+                "SELECT state FROM bot_fsm WHERE key = ?",
+                (record_key,),
+            ).fetchone()
+            if row is None:
+                return
         self._db.conn.execute(
             """
             INSERT INTO bot_fsm (key, state, data)
